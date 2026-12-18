@@ -1,43 +1,42 @@
+
 import { redirect } from "next/navigation";
+import { getCurrentUser } from "@/lib/auth/session";
 
-import { createClient } from "@/lib/supabase/server";
-import { InfoIcon } from "lucide-react";
-import { FetchDataSteps } from "@/components/tutorial/fetch-data-steps";
-import { Suspense } from "react";
+// This page requires a user-specific session lookup.
+export const instant = false;
 
-async function UserDetails() {
-  const supabase = await createClient();
-  const { data, error } = await supabase.auth.getClaims();
+export default async function ProtectedPage() {
+  const user = await getCurrentUser();
 
-  if (error || !data?.claims) {
+  if (!user) {
     redirect("/auth/login");
   }
 
-  return JSON.stringify(data.claims, null, 2);
-}
+  if (!["Customer", "Property Owner"].includes(user.role)) {
+    redirect("/auth/login");
+  }
 
-export default function ProtectedPage() {
   return (
-    <div className="flex-1 w-full flex flex-col gap-12">
-      <div className="w-full">
-        <div className="bg-accent text-sm p-3 px-5 rounded-md text-foreground flex gap-3 items-center">
-          <InfoIcon size="16" strokeWidth={2} />
-          This is a protected page that you can only see as an authenticated
-          user
+    <main className="flex-1 w-full flex flex-col gap-6">
+      <div className="rounded-md border p-4">
+        <h1 className="text-2xl font-bold mb-4">
+          Your Account
+        </h1>
+
+        <div className="space-y-3 text-sm">
+          <p>
+            <strong>Username:</strong> {user.username}
+          </p>
+
+          <p>
+            <strong>Role:</strong> {user.role}
+          </p>
         </div>
       </div>
-      <div className="flex flex-col gap-2 items-start">
-        <h2 className="font-bold text-2xl mb-4">Your user details</h2>
-        <pre className="text-xs font-mono p-3 rounded border max-h-32 overflow-auto">
-          <Suspense>
-            <UserDetails />
-          </Suspense>
-        </pre>
-      </div>
-      <div>
-        <h2 className="font-bold text-2xl mb-4">Next steps</h2>
-        <FetchDataSteps />
-      </div>
-    </div>
+
+      <p className="text-sm text-muted-foreground">
+        You are logged in and viewing a protected page.
+      </p>
+    </main>
   );
 }
