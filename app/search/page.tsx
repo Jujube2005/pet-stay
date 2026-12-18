@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { ArrowLeft, MapPin, PawPrint, ShieldCheck, Star } from "lucide-react";
 import { Suspense } from "react";
+import { SiteFooter } from "@/components/site-footer";
+import { SiteHeader } from "@/components/site-header";
 
 type SearchPageProps = {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
@@ -13,7 +15,9 @@ export default function SearchPage({ searchParams }: SearchPageProps) {
 function SearchFallback() {
   return (
     <main className="min-h-screen bg-[#F8F6F0] text-[#63463F]">
+      <div className="mx-auto w-full max-w-[1440px] px-5 sm:px-8 lg:px-[5.7%]"><SiteHeader /></div>
       <div className="mx-auto max-w-5xl px-5 py-16 sm:px-8"><div className="rounded-3xl bg-white p-10">Loading stays…</div></div>
+      <SiteFooter />
     </main>
   );
 }
@@ -33,6 +37,7 @@ async function SearchResults({ searchParams }: SearchPageProps) {
 
   return (
     <main className="min-h-screen bg-[#F8F6F0] text-[#63463F]">
+      <div className="mx-auto w-full max-w-[1440px] px-5 sm:px-8 lg:px-[5.7%]"><SiteHeader /></div>
       <div className="mx-auto max-w-5xl px-5 py-10 sm:px-8 sm:py-16">
         <Link href="/" className="inline-flex items-center gap-2 text-sm font-medium text-[#87625b] transition hover:text-[#C8877F]"><ArrowLeft size={17} /> Back to PetStay</Link>
         <div className="mt-10 rounded-3xl bg-white p-6 shadow-sm sm:p-10">
@@ -47,6 +52,7 @@ async function SearchResults({ searchParams }: SearchPageProps) {
           </div>
         </div>
       </div>
+      <SiteFooter />
     </main>
   );
 }

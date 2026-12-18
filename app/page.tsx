@@ -6,6 +6,8 @@ import dynamic from "next/dynamic";
 import { useEffect, useState } from "react";
 import { ArrowRight, CalendarDays, ChevronDown, PawPrint, Star, Tag } from "lucide-react";
 import { PetStayLocationSearch, type LocationSelection } from "@/components/petstay-location-search";
+import { SiteFooter } from "@/components/site-footer";
+import { SiteHeader } from "@/components/site-header";
 
 const PetStayHeroCarousel = dynamic(
   () => import("@/components/petstay-hero-carousel").then((module) => module.PetStayHeroCarousel),
@@ -24,12 +26,6 @@ const reviews = [
   { name: "Somying", place: "Bangkok, Thailand", text: "The accommodation was wonderful. The staff were kind, and my dog had the best time. I could finally enjoy my trip knowing she was in good hands." },
   { name: "Niran", place: "Chiang Mai, Thailand", text: "Booking was easy and the daily photo updates made all the difference. Milo came home happy, relaxed, and already missing his new friends." },
   { name: "Pim & family", place: "Phuket, Thailand", text: "We found a lovely place for both our cats. The team really understood their little routines and took such thoughtful care of them." },
-];
-
-const footerGroups = [
-  { title: "Help", links: ["Help Center", "FAQs", "Privacy Policy", "Cookie Policy"] },
-  { title: "Legal", links: ["Terms of Use", "Digital Services Act (EU)", "Content Guidelines & Reporting", "Modern Slavery Statement"] },
-  { title: "Company", links: ["About Us", "Careers", "Press", "Featured Guides"] },
 ];
 
 export default function Home() {
@@ -65,14 +61,7 @@ export default function Home() {
   return (
     <main className="min-h-screen overflow-hidden bg-[#F8F6F0] text-[#63463F]">
       <div className="mx-auto w-full max-w-[1440px] px-5 sm:px-8 lg:px-[5.7%]">
-        <header className="flex h-[88px] items-center justify-between sm:h-[112px]">
-          <Link href="/" className="text-[30px] font-bold tracking-[-1.6px] sm:text-[38px]">PetStay<span className="text-[#C8877F]">.</span></Link>
-          <nav aria-label="Main navigation" className="flex items-center gap-4 text-[13px] text-[#594b47] sm:gap-8 sm:text-[15px]">
-            <Link className="transition-colors hover:text-[#C8877F]" href="/protected">My Bookings</Link>
-            <Link className="transition-colors hover:text-[#C8877F]" href="/protected">My Pets</Link>
-            <Link className="transition-colors hover:text-[#C8877F]" href="/auth/login">Profile</Link>
-          </nav>
-        </header>
+        <SiteHeader />
       </div>
       <div className="mx-auto w-full max-w-[1440px] px-5 sm:px-8 lg:px-[5.7%]">
         <PetStayHeroCarousel />
@@ -134,13 +123,7 @@ export default function Home() {
         </section>
       </div>
 
-      <footer className="bg-[#C8877F] text-white">
-        <div className="mx-auto grid max-w-[1440px] gap-9 px-6 py-12 sm:grid-cols-3 sm:px-10 sm:py-14 lg:px-[11%]">
-          <div className="sm:col-span-3 sm:mb-1"><Link href="/" className="text-[27px] font-bold tracking-[-1px]">PetStay<span className="text-[#f7ded8]">.</span></Link><p className="mt-1 text-sm text-white/85">More happy trips. More wagging tails.</p></div>
-          {footerGroups.map((group) => <div key={group.title}><h2 className="mb-4 text-sm font-semibold tracking-wide">{group.title}</h2><ul className="space-y-2.5">{group.links.map((link) => <li key={link}><a href="#" className="text-sm text-white/90 underline-offset-4 transition hover:text-white hover:underline">{link}</a></li>)}</ul></div>)}
-        </div>
-        <div className="border-t border-white/20 px-6 py-4 text-center text-xs text-white/75">© 2025 PetStay. Made for pets and the people who love them.</div>
-      </footer>
+      <SiteFooter />
     </main>
   );
 }
