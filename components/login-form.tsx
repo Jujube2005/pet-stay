@@ -3,6 +3,11 @@
 
 import { cn } from "@/lib/utils";
 import { createClient } from "@/lib/supabase/client";
+import {
+  getAuthEmailForUsername,
+  normalizeUsername,
+  type AccountType,
+} from "@/lib/account-auth";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -14,19 +19,27 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
 
 export function LoginForm({
   className,
   ...props
 }: React.ComponentPropsWithoutRef<"div">) {
+  const searchParams = useSearchParams();
+  const queryAccountType =
+    searchParams.get("accountType") === "owner" ? "owner" : "customer";
+  const [accountType, setAccountType] =
+    useState<AccountType>(queryAccountType);
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(false);
 
   const router = useRouter();
+
+  const inputClassName =
+    "border-[#C8877F]/60 bg-[#F8F6F0] text-[#5B3C31] placeholder:text-[#5B3C31]/60 focus-visible:ring-[#C8877F]";
 
   const handleLogin = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -35,19 +48,34 @@ export function LoginForm({
     setError(null);
 
     try {
+      const normalizedUsername = normalizeUsername(username);
+      if (!normalizedUsername) {
+        throw new Error(
+          "Enter your username (not an email): use 3-30 letters, numbers, dots, underscores, or hyphens.",
+        );
+      }
+
       const supabase = createClient();
-
-      // ต้องใช้ Username แบบเดียวกับตอน Register
-      const syntheticEmail = `${username}@users.petstay.test`;
-
-      const { error } = await supabase.auth.signInWithPassword({
-        email: syntheticEmail,
+      const { data, error } = await supabase.auth.signInWithPassword({
+        email: getAuthEmailForUsername(normalizedUsername),
         password,
       });
 
       if (error) throw error;
 
-      router.push("/protected");
+      const signedInAs =
+        data.user.app_metadata.account_type === "owner" ? "owner" : "customer";
+      if (signedInAs !== accountType) {
+        const { error: signOutError } = await supabase.auth.signOut();
+        if (signOutError) throw signOutError;
+        throw new Error(
+          `This account is registered as a ${signedInAs}. Please switch account type.`,
+        );
+      }
+
+      router.push(
+        accountType === "owner" ? "/owner/dashboard" : "/protected",
+      );
       router.refresh();
     } catch (error: unknown) {
       setError(
@@ -59,12 +87,19 @@ export function LoginForm({
   };
 
   return (
-    <div className={cn("flex flex-col gap-6", className)} {...props}>
-      <Card>
+    <div
+      className={cn("flex flex-col gap-6 text-[#5B3C31]", className)}
+      {...props}
+    >
+      <Card className="border-[#C8877F]/40 bg-[#F8F6F0] text-[#5B3C31]">
         <CardHeader>
-          <CardTitle className="text-2xl">Login</CardTitle>
-          <CardDescription>
-            Login to your PetStay account
+          <CardTitle className="text-2xl">
+            {accountType === "owner" ? "Owner Login" : "Customer Login"}
+          </CardTitle>
+          <CardDescription className="text-[#5B3C31]">
+            {accountType === "owner"
+              ? "Login to manage your property"
+              : "Login to your PetStay customer account"}
           </CardDescription>
         </CardHeader>
 
@@ -80,6 +115,7 @@ export function LoginForm({
                   required
                   value={username}
                   onChange={(e) => setUsername(e.target.value)}
+                  className={inputClassName}
                 />
               </div>
 
@@ -92,6 +128,7 @@ export function LoginForm({
                   required
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
+                  className={inputClassName}
                 />
               </div>
 
@@ -101,21 +138,44 @@ export function LoginForm({
 
               <Button
                 type="submit"
-                className="w-full"
+                className="w-full bg-[#C8877F] text-[#5B3C31] hover:bg-[#C8877F]/90"
                 disabled={isLoading}
               >
                 {isLoading ? "Logging in..." : "Login"}
               </Button>
             </div>
 
+            {searchParams.get("registered") === "1" &&
+              queryAccountType === accountType && (
+                <p className="mt-4 text-sm text-green-600" role="status">
+                  Registration successful. You can now log in.
+                </p>
+              )}
+
             <div className="mt-4 text-center text-sm">
               Don&apos;t have an account?{" "}
               <Link
-                href="/auth/sign-up"
-                className="underline underline-offset-4"
+                href={`/auth/sign-up?accountType=${accountType}`}
+                className="text-[#5B3C31] underline underline-offset-4"
               >
                 Register
               </Link>
+            </div>
+            <div className="mt-2 text-center text-sm">
+              {accountType === "customer"
+                ? "Need the owner login?"
+                : "Need the customer login?"}{" "}
+              <button
+                type="button"
+                onClick={() =>
+                  setAccountType((current) =>
+                    current === "customer" ? "owner" : "customer",
+                  )
+                }
+                className="text-[#5B3C31] underline underline-offset-4"
+              >
+                Switch account type
+              </button>
             </div>
           </form>
         </CardContent>

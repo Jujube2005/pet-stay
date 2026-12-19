@@ -50,15 +50,44 @@ export async function updateSession(request: NextRequest) {
 
   const { data } = await supabase.auth.getClaims();
   const user = data?.claims;
+  const accountType =
+    user?.app_metadata?.account_type === "owner" ? "owner" : "customer";
 
   if (
     pathname !== "/" &&
+    pathname !== "/starter" &&
     !user &&
+    pathname !== "/api/auth/register" &&
     !pathname.startsWith("/login") &&
     !pathname.startsWith("/auth")
   ) {
     const url = request.nextUrl.clone();
     url.pathname = "/auth/login";
+    if (pathname === "/owner/dashboard") {
+      url.searchParams.set("accountType", "owner");
+    }
+    return NextResponse.redirect(url);
+  }
+
+  if (
+    user &&
+    pathname === "/protected" &&
+    accountType !== "customer"
+  ) {
+    const url = request.nextUrl.clone();
+    url.pathname = "/owner/dashboard";
+    url.search = "";
+    return NextResponse.redirect(url);
+  }
+
+  if (
+    user &&
+    pathname === "/owner/dashboard" &&
+    accountType !== "owner"
+  ) {
+    const url = request.nextUrl.clone();
+    url.pathname = "/protected";
+    url.search = "";
     return NextResponse.redirect(url);
   }
 
