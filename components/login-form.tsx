@@ -35,14 +35,15 @@ export function LoginForm({
     try {
       const supabase = createClient();
 
-      const { error } = await supabase.auth.signInWithPassword({
+      const { data, error } = await supabase.auth.signInWithPassword({
         email: email.trim().toLowerCase(),
         password,
       });
 
       if (error) throw error;
 
-      router.push("/");
+      const isOwner = data.user.app_metadata?.account_type === "Property Owner";
+      router.replace(isOwner ? "/owner/dashboard" : "/");
       router.refresh();
     } catch (error: unknown) {
       setError(
