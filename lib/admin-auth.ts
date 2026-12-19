@@ -6,17 +6,15 @@ import {
 } from "node:crypto";
 
 export const ADMIN_COOKIE_NAME = "petstay_admin_session";
-
-// Session มีอายุ 8 ชั่วโมง
 export const ADMIN_SESSION_MAX_AGE = 60 * 60 * 8;
 
-type AdminSession = {
+export type AdminSession = {
   username: string;
+  adminId: string;
   role: "ADMIN";
   exp: number;
 };
 
-// เปรียบเทียบข้อความโดยไม่เปิดเผยความยาวผ่าน timing comparison
 function safeCompare(valueA: string, valueB: string): boolean {
   const hashA = createHash("sha256").update(valueA).digest();
   const hashB = createHash("sha256").update(valueB).digest();
@@ -24,18 +22,18 @@ function safeCompare(valueA: string, valueB: string): boolean {
   return timingSafeEqual(hashA, hashB);
 }
 
-// ตรวจสอบ Environment Variables
 function getSessionSecret(): string {
   const secret = process.env.ADMIN_SESSION_SECRET;
 
   if (!secret || secret.length < 32) {
-    throw new Error("ADMIN_SESSION_SECRET is missing or too short");
+    throw new Error(
+      "ADMIN_SESSION_SECRET must be configured with at least 32 characters.",
+    );
   }
 
   return secret;
 }
 
-// ตรวจสอบ Username และ Password
 export function verifyAdminCredentials(
   username: string,
   password: string,
@@ -44,28 +42,28 @@ export function verifyAdminCredentials(
   const adminPassword = process.env.ADMIN_PASSWORD;
 
   if (!adminUsername || !adminPassword) {
-    throw new Error("Admin credentials are not configured");
+    throw new Error("Admin credentials are not configured.");
   }
 
-  const isUsernameValid = safeCompare(username, adminUsername);
-  const isPasswordValid = safeCompare(password, adminPassword);
-
-  return isUsernameValid && isPasswordValid;
+  return (
+    safeCompare(username, adminUsername) &&
+    safeCompare(password, adminPassword)
+  );
 }
 
-// สร้างลายเซ็น HMAC-SHA256
 function signToken(payload: string): string {
   return createHmac("sha256", getSessionSecret())
     .update(payload)
     .digest("base64url");
 }
 
-// สร้าง Admin Session Token
 export function createAdminSessionToken(
   username: string,
+  adminId: string,
 ): string {
   const session: AdminSession = {
     username,
+    adminId,
     role: "ADMIN",
     exp: Math.floor(Date.now() / 1000) + ADMIN_SESSION_MAX_AGE,
   };
@@ -74,12 +72,9 @@ export function createAdminSessionToken(
     JSON.stringify(session),
   ).toString("base64url");
 
-  const signature = signToken(payload);
-
-  return `${payload}.${signature}`;
+  return `${payload}.${signToken(payload)}`;
 }
 
-// ตรวจสอบ Admin Session Token
 export function verifyAdminSessionToken(
   token: string,
 ): AdminSession | null {
@@ -106,9 +101,14 @@ export function verifyAdminSessionToken(
       Buffer.from(payload, "base64url").toString("utf8"),
     ) as AdminSession;
 
+    const uuidPattern =
+      /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+
     if (
       typeof session.username !== "string" ||
       session.username !== process.env.ADMIN_USERNAME ||
+      typeof session.adminId !== "string" ||
+      !uuidPattern.test(session.adminId) ||
       session.role !== "ADMIN" ||
       typeof session.exp !== "number" ||
       !Number.isFinite(session.exp) ||

@@ -1,82 +1,130 @@
 
-import { NextResponse, type NextRequest } from "next/server";
+import { NextRequest, NextResponse } from "next/server";
 import {
   ADMIN_COOKIE_NAME,
   ADMIN_SESSION_MAX_AGE,
   createAdminSessionToken,
   verifyAdminCredentials,
 } from "@/lib/admin-auth";
+import { createAdminClient } from "@/lib/supabase/admin";
+
+export const runtime = "nodejs";
+
+function jsonResponse(
+  body: {
+    success: boolean;
+    message: string;
+  },
+  status = 200,
+) {
+  return NextResponse.json(body, {
+    status,
+    headers: {
+      "Cache-Control": "no-store, max-age=0",
+    },
+  });
+}
 
 export async function POST(request: NextRequest) {
-  try {
-    // 1. Read request body
-    const body: unknown = await request.json();
+  let body: unknown;
 
-    // 2. Validate request data
+  try {
+    body = await request.json();
+  } catch {
+    return jsonResponse(
+      {
+        success: false,
+        message: "Invalid request body. Please provide valid JSON.",
+      },
+      400,
+    );
+  }
+
+  try {
     if (
       typeof body !== "object" ||
       body === null ||
-      !("username" in body) ||
-      !("password" in body) ||
-      typeof body.username !== "string" ||
-      typeof body.password !== "string" ||
-      body.username.length === 0 ||
-      body.password.length === 0 ||
-      body.username.length > 100 ||
-      body.password.length > 200
+      Array.isArray(body)
     ) {
-      return NextResponse.json(
-        { message: "Invalid request" },
+      return jsonResponse(
         {
-          status: 400,
-          headers: { "Cache-Control": "no-store" },
+          success: false,
+          message: "Invalid request body.",
         },
+        400,
       );
     }
 
-    // 3. Check received credentials without exposing passwords
-    console.log("ADMIN SERVER CHECK:", {
-      receivedUsernameLength: body.username.length,
-      receivedUsernameIsAdmin: body.username === "admin",
-      configuredUsernameIsAdmin:
-        process.env.ADMIN_USERNAME === "admin",
-      receivedPasswordLength: body.password.length,
-      configuredPasswordIsExpected:
-        process.env.ADMIN_PASSWORD === "1234578",
+    const username =
+      "username" in body && typeof body.username === "string"
+        ? body.username.trim()
+        : "";
+
+    const password =
+      "password" in body && typeof body.password === "string"
+        ? body.password
+        : "";
+
+    if (!username || !password) {
+      return jsonResponse(
+        {
+          success: false,
+          message: "Username and password are required.",
+        },
+        400,
+      );
+    }
+
+    if (!verifyAdminCredentials(username, password)) {
+      return jsonResponse(
+        {
+          success: false,
+          message: "Invalid username or password.",
+        },
+        401,
+      );
+    }
+
+    const supabase = createAdminClient();
+
+    const { data: admin, error } = await supabase
+      .from("admin_accounts")
+      .select("admin_id, username")
+      .eq("username", username)
+      .maybeSingle();
+
+    if (error) {
+      console.error("Admin account lookup failed:", error);
+
+      return jsonResponse(
+        {
+          success: false,
+          message: "Unable to verify the administrator account.",
+        },
+        500,
+      );
+    }
+
+    if (!admin) {
+      return jsonResponse(
+        {
+          success: false,
+          message: "Administrator account not found.",
+        },
+        403,
+      );
+    }
+
+    const token = createAdminSessionToken(
+      admin.username,
+      admin.admin_id,
+    );
+
+    const response = jsonResponse({
+      success: true,
+      message: "Login successful.",
     });
 
-    // 4. Verify admin credentials
-    const isValid = verifyAdminCredentials(
-      body.username,
-      body.password,
-    );
-
-    if (!isValid) {
-      return NextResponse.json(
-        { message: "Invalid username or password" },
-        {
-          status: 401,
-          headers: { "Cache-Control": "no-store" },
-        },
-      );
-    }
-
-    // 5. Create signed admin session token
-    const token = createAdminSessionToken(body.username);
-
-    // 6. Prepare successful response
-    const response = NextResponse.json(
-      {
-        message: "Login successful",
-        redirectTo: "/admin/dashboard",
-      },
-      {
-        status: 200,
-        headers: { "Cache-Control": "no-store" },
-      },
-    );
-
-    // 7. Set HttpOnly session cookie
     response.cookies.set({
       name: ADMIN_COOKIE_NAME,
       value: token,
@@ -91,12 +139,12 @@ export async function POST(request: NextRequest) {
   } catch (error) {
     console.error("Admin login error:", error);
 
-    return NextResponse.json(
-      { message: "Unable to process login request" },
+    return jsonResponse(
       {
-        status: 500,
-        headers: { "Cache-Control": "no-store" },
+        success: false,
+        message: "An unexpected error occurred during login.",
       },
+      500,
     );
   }
 }
