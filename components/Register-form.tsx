@@ -136,6 +136,27 @@ export function SignUpForm({
         <CardContent>
           <form onSubmit={handleSignUp}>
             <div className="flex flex-col gap-6">
+              <fieldset className="grid gap-2">
+                <legend className="text-sm font-medium">Account type</legend>
+                <div className="grid grid-cols-2 gap-2 rounded-xl bg-[#efe8e1] p-1">
+                  {([
+                    ["customer", "Customer"],
+                    ["owner", "Property Owner"],
+                  ] as const).map(([value, label]) => (
+                    <button
+                      key={value}
+                      type="button"
+                      aria-pressed={accountType === value}
+                      disabled={isLoading}
+                      onClick={() => setAccountType(value)}
+                      className={`min-h-10 rounded-lg px-2 text-sm font-medium transition ${accountType === value ? "bg-white text-[#63463F] shadow-sm" : "text-[#806a61] hover:bg-white/60"}`}
+                    >
+                      {label}
+                    </button>
+                  ))}
+                </div>
+              </fieldset>
+
               <div className="grid gap-2">
                 <Label htmlFor="first-name">First Name</Label>
                 <Input
@@ -252,22 +273,6 @@ export function SignUpForm({
               >
                 Login
               </Link>
-            </div>
-            <div className="mt-2 text-center text-sm">
-              {accountType === "customer"
-                ? "Registering as an owner?"
-                : "Registering as a customer?"}{" "}
-              <button
-                type="button"
-                onClick={() =>
-                  setAccountType((current) =>
-                    current === "customer" ? "owner" : "customer",
-                  )
-                }
-                className="text-[#5B3C31] underline underline-offset-4"
-              >
-                Switch account type
-              </button>
             </div>
           </form>
         </CardContent>
