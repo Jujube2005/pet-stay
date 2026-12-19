@@ -1,4 +1,5 @@
-﻿BEGIN;
+
+BEGIN;
 
 -- =====================================================
 -- 1. Admin Accounts
@@ -30,8 +31,6 @@ ON CONFLICT (LOWER(username)) DO NOTHING;
 
 -- =====================================================
 -- 2. Property Approval Foreign Keys
--- Requires the core properties and property_approval_logs
--- tables to exist before this migration.
 -- =====================================================
 
 ALTER TABLE public.properties
@@ -110,7 +109,7 @@ BEGIN
         RAISE EXCEPTION 'Property not found';
     END IF;
 
-    IF v_previous_status <> 'Pending' THEN
+    IF v_previous_status IS DISTINCT FROM 'Pending' THEN
         RAISE EXCEPTION 'Property is no longer pending review';
     END IF;
 

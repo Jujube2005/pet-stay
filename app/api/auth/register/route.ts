@@ -83,7 +83,8 @@ export async function POST(request: NextRequest) {
     return jsonResponse(
       {
         success: false,
-        message: "First name and last name are required (50 characters maximum).",
+        message:
+          "First name and last name are required (50 characters maximum).",
       },
       400,
     );
@@ -91,14 +92,20 @@ export async function POST(request: NextRequest) {
 
   if (profileEmail === null) {
     return jsonResponse(
-      { success: false, message: "Enter a valid email address or leave it blank." },
+      {
+        success: false,
+        message: "Enter a valid email address or leave it blank.",
+      },
       400,
     );
   }
 
   if (password.length < 6 || password.length > 128) {
     return jsonResponse(
-      { success: false, message: "Password must be between 6 and 128 characters." },
+      {
+        success: false,
+        message: "Password must be between 6 and 128 characters.",
+      },
       400,
     );
   }
@@ -112,11 +119,20 @@ export async function POST(request: NextRequest) {
 
   try {
     const supabase = createAdminClient();
+
     const { data: created, error: createError } =
       await supabase.auth.admin.createUser({
         email: getAuthEmailForUsername(username),
         password,
         email_confirm: true,
+
+        // Set app_metadata during creation so the database trigger
+        // receives the correct account type immediately.
+        app_metadata: {
+          account_type: accountType,
+          username,
+        },
+
         user_metadata: {
           username,
           first_name: firstName,
@@ -141,42 +157,21 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const { data: updated, error: metadataError } =
-      await supabase.auth.admin.updateUserById(created.user.id, {
-        app_metadata: {
-          ...created.user.app_metadata,
-          account_type: accountType,
-          username,
-        },
-      });
+    // Verify that Supabase saved the expected account metadata.
+    if (
+      created.user.app_metadata.account_type !== accountType ||
+      created.user.app_metadata.username !== username
+    ) {
+      const { error: deleteError } =
+        await supabase.auth.admin.deleteUser(created.user.id);
 
-    if (metadataError) {
-      const { error: deleteError } = await supabase.auth.admin.deleteUser(
-        created.user.id,
-      );
       if (deleteError) {
         console.error(
-          "Could not remove account after role assignment failed:",
+          "Could not remove account with missing role:",
           deleteError,
         );
       }
-      console.error("Account role assignment failed:", metadataError);
-      return jsonResponse(
-        { success: false, message: "Unable to assign the account type." },
-        500,
-      );
-    }
 
-    if (
-      updated.user.app_metadata.account_type !== accountType ||
-      updated.user.app_metadata.username !== username
-    ) {
-      const { error: deleteError } = await supabase.auth.admin.deleteUser(
-        created.user.id,
-      );
-      if (deleteError) {
-        console.error("Could not remove account with missing role:", deleteError);
-      }
       return jsonResponse(
         { success: false, message: "Unable to verify the account type." },
         500,

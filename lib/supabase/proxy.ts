@@ -1,5 +1,4 @@
-
-import { createServerClient } from "@supabase/ssr";
+﻿import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import { hasEnvVars } from "../utils";
 
@@ -22,7 +21,7 @@ export async function updateSession(request: NextRequest) {
     return supabaseResponse;
   }
 
-  // Keep the existing Supabase authentication behavior.
+  // Skip authentication when Supabase environment variables are missing.
   if (!hasEnvVars) return supabaseResponse;
 
   const supabase = createServerClient(
@@ -50,43 +49,52 @@ export async function updateSession(request: NextRequest) {
 
   const { data } = await supabase.auth.getClaims();
   const user = data?.claims;
+
   const accountType =
     user?.app_metadata?.account_type === "owner" ? "owner" : "customer";
 
-  if (
-    pathname !== "/" &&
-    pathname !== "/starter" &&
-    !user &&
-    pathname !== "/api/auth/register" &&
-    !pathname.startsWith("/login") &&
-    !pathname.startsWith("/auth")
-  ) {
+  // Public routes do not require authentication.
+  const isPublicRoute =
+    pathname === "/" ||
+    pathname === "/starter" ||
+    pathname === "/search" ||
+    pathname.startsWith("/hotels/") ||
+    pathname.startsWith("/login") ||
+    pathname.startsWith("/auth") ||
+    pathname === "/api/auth/register";
+
+  // Redirect guests away from protected routes.
+  if (!isPublicRoute && !user) {
     const url = request.nextUrl.clone();
     url.pathname = "/auth/login";
-    if (pathname === "/owner/dashboard") {
+
+    if (pathname.startsWith("/owner/")) {
       url.searchParams.set("accountType", "owner");
     }
+
     return NextResponse.redirect(url);
   }
 
+  // Customer must not access Owner Dashboard.
   if (
     user &&
-    pathname === "/protected" &&
-    accountType !== "customer"
-  ) {
-    const url = request.nextUrl.clone();
-    url.pathname = "/owner/dashboard";
-    url.search = "";
-    return NextResponse.redirect(url);
-  }
-
-  if (
-    user &&
-    pathname === "/owner/dashboard" &&
+    pathname.startsWith("/owner/") &&
     accountType !== "owner"
   ) {
     const url = request.nextUrl.clone();
     url.pathname = "/protected";
+    url.search = "";
+    return NextResponse.redirect(url);
+  }
+
+  // Owner must not access Customer protected pages.
+  if (
+    user &&
+    (pathname === "/protected" || pathname.startsWith("/protected/")) &&
+    accountType !== "customer"
+  ) {
+    const url = request.nextUrl.clone();
+    url.pathname = "/owner/dashboard";
     url.search = "";
     return NextResponse.redirect(url);
   }

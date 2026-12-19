@@ -4,65 +4,159 @@
 
 @layer base {
   :root {
-    --background: 0 0% 100%;
-    --foreground: 0 0% 3.9%;
+    --background: 43 33% 96%;
+    --foreground: 16 22% 32%;
     --card: 0 0% 100%;
-    --card-foreground: 0 0% 3.9%;
+    --card-foreground: 16 22% 32%;
     --popover: 0 0% 100%;
-    --popover-foreground: 0 0% 3.9%;
-    --primary: 0 0% 9%;
-    --primary-foreground: 0 0% 98%;
-    --secondary: 0 0% 96.1%;
-    --secondary-foreground: 0 0% 9%;
-    --muted: 0 0% 96.1%;
-    --muted-foreground: 0 0% 45.1%;
-    --accent: 0 0% 96.1%;
-    --accent-foreground: 0 0% 9%;
-    --destructive: 0 84.2% 60.2%;
-    --destructive-foreground: 0 0% 98%;
-    --border: 0 0% 89.8%;
-    --input: 0 0% 89.8%;
-    --ring: 0 0% 3.9%;
-    --chart-1: 12 76% 61%;
-    --chart-2: 173 58% 39%;
-    --chart-3: 197 37% 24%;
-    --chart-4: 43 74% 66%;
-    --chart-5: 27 87% 67%;
-    --radius: 0.5rem;
+    --popover-foreground: 16 22% 32%;
+    --primary: 8 38% 66%;
+    --primary-foreground: 0 0% 100%;
+    --secondary: 35 25% 92%;
+    --secondary-foreground: 16 22% 32%;
+    --muted: 35 20% 93%;
+    --muted-foreground: 20 10% 47%;
+    --accent: 8 38% 66%;
+    --accent-foreground: 0 0% 100%;
+    --destructive: 0 72% 51%;
+    --destructive-foreground: 0 0% 100%;
+    --border: 28 15% 86%;
+    --input: 28 15% 86%;
+    --ring: 8 38% 66%;
+    --radius: 0.75rem;
   }
-  .dark {
-    --background: 0 0% 3.9%;
-    --foreground: 0 0% 98%;
-    --card: 0 0% 3.9%;
-    --card-foreground: 0 0% 98%;
-    --popover: 0 0% 3.9%;
-    --popover-foreground: 0 0% 98%;
-    --primary: 0 0% 98%;
-    --primary-foreground: 0 0% 9%;
-    --secondary: 0 0% 14.9%;
-    --secondary-foreground: 0 0% 98%;
-    --muted: 0 0% 14.9%;
-    --muted-foreground: 0 0% 63.9%;
-    --accent: 0 0% 14.9%;
-    --accent-foreground: 0 0% 98%;
-    --destructive: 0 62.8% 30.6%;
-    --destructive-foreground: 0 0% 98%;
-    --border: 0 0% 14.9%;
-    --input: 0 0% 14.9%;
-    --ring: 0 0% 83.1%;
-    --chart-1: 220 70% 50%;
-    --chart-2: 160 60% 45%;
-    --chart-3: 30 80% 55%;
-    --chart-4: 280 65% 60%;
-    --chart-5: 340 75% 55%;
+
+  * { @apply border-border; }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    @apply bg-background text-foreground antialiased;
+    font-family: Arial, Helvetica, sans-serif;
   }
+
+  button, input, select { font: inherit; }
+  ::selection { background: #e8c8c1; color: #503a34; }
 }
 
-@layer base {
-  * {
-    @apply border-border;
-  }
-  body {
-    @apply bg-background text-foreground;
-  }
+.search-field {
+  min-height: 72px;
+  border: 1px solid #ded8d2;
+  border-radius: 12px;
+  padding: 10px 16px;
+  transition: border-color 160ms ease, box-shadow 160ms ease;
+}
+
+.search-field:focus-within {
+  border-color: #c8877f;
+  box-shadow: 0 0 0 3px rgb(200 135 127 / 15%);
+}
+
+.field-label {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: #574c48;
+  font-size: 14px;
+  line-height: 1.35;
+}
+
+.search-field input {
+  display: block;
+  width: 100%;
+  margin-top: 5px;
+  background: transparent;
+  color: #514845;
+  font-size: 14px;
+  outline: none;
+}
+
+.search-field input::placeholder { color: #b6b2b0; }
+
+.search-field input[type="date"]::-webkit-calendar-picker-indicator {
+  cursor: pointer;
+  opacity: .65;
+}
+
+
+.petstay-hero-carousel .swiper-pagination {
+  position: absolute;
+  bottom: 12px !important;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  width: 100%;
+}
+
+.petstay-hero-carousel .swiper-pagination-bullet {
+  flex: 0 0 auto;
+  width: 9px;
+  height: 9px;
+  margin: 0 !important;
+  border-radius: 9999px;
+  background: #fff;
+  opacity: 0.65;
+  transition: width 300ms ease, opacity 300ms ease;
+}
+
+.petstay-hero-carousel .swiper-pagination-bullet-active {
+  width: 32px;
+  opacity: 1;
+  border-radius: 9999px;
+}
+
+.petstay-hero-carousel .swiper-pagination-bullet:focus-visible {
+  outline: 2px solid #63463f;
+  outline-offset: 3px;
+}
+
+.petstay-map-picker {
+  isolation: isolate;
+  background: #eee9e3;
+}
+
+.petstay-map-picker .leaflet-container {
+  height: 100%;
+  border-radius: 1rem;
+  color: #63463f;
+  font: inherit;
+}
+
+.petstay-map-picker .leaflet-control-attribution {
+  font-size: 10px;
+}
+
+.petstay-map-marker,
+.petstay-map-marker.leaflet-div-icon {
+  border: 0;
+  background: transparent;
+}
+
+.petstay-map-marker span {
+  position: absolute;
+  top: 4px;
+  left: 4px;
+  width: 21px;
+  height: 21px;
+  border: 3px solid #fff;
+  border-radius: 50% 50% 50% 0;
+  background: #c8877f;
+  box-shadow: 0 2px 8px rgb(52 36 30 / 35%);
+  transform: rotate(-45deg);
+}
+
+.petstay-map-marker span::after {
+  position: absolute;
+  top: 5px;
+  left: 5px;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: #fff;
+  content: "";
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; }
 }

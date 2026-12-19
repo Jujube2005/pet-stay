@@ -1,35 +1,32 @@
-import { Suspense } from "react";
-import { redirect } from "next/navigation";
+﻿import { redirect } from "next/navigation";
 import { connection } from "next/server";
 
+import GuestHomePage from "@/components/home-page";
 import { createClient } from "@/lib/supabase/server";
 import { hasEnvVars } from "@/lib/utils";
 
-async function RoleHomeRedirect(): Promise<never> {
+export default async function HomePage() {
   await connection();
 
+  // Keep the public homepage available when Supabase is not configured.
   if (!hasEnvVars) {
-    redirect("/auth/login");
+    return <GuestHomePage />;
   }
 
   const supabase = await createClient();
   const { data, error } = await supabase.auth.getClaims();
 
+  // Guests can still browse the original PetStay homepage.
   if (error || !data?.claims) {
-    redirect("/auth/login");
+    return <GuestHomePage />;
   }
 
-  redirect(
-    data.claims.app_metadata?.account_type === "owner"
-      ? "/owner/dashboard"
-      : "/protected",
-  );
-}
+  // Redirect authenticated users to their own account area.
+  const accountType = data.claims.app_metadata?.account_type;
 
-export default function HomePage() {
-  return (
-    <Suspense fallback={null}>
-      <RoleHomeRedirect />
-    </Suspense>
-  );
+  if (accountType === "owner") {
+    redirect("/owner/dashboard");
+  }
+
+  redirect("/protected");
 }
